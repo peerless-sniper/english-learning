@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EasyEnglish - 英语学习</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  padding: 20px 16px 40px;
+}
+
+.app {
+  max-width: 600px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Header */
+.header {
+  text-align: center;
+  color: #fff;
+}
+
+.header h1 { font-size: 32px; letter-spacing: 1px; }
+.header p { font-size: 14px; opacity: 0.85; margin-top: 4px; }
+
+/* Stats bar */
+.stats-bar {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.stat-card {
+  background: rgba(255,255,255,0.2);
+  backdrop-filter: blur(10px);
+  padding: 12px 20px;
+  border-radius: 12px;
+  color: #fff;
+  text-align: center;
+  flex: 1;
+}
+
+.stat-card .num { font-size: 24px; font-weight: 700; }
+.stat-card .label { font-size: 11px; opacity: 0.8; margin-top: 2px; }
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: rgba(255,255,255,0.2);
+  backdrop-filter: blur(10px);
+  border-radius: 14px;
+  padding: 4px;
+}
+
+.tab {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 11px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: transparent;
+  color: rgba(255,255,255,0.8);
+  font-weight: 500;
+}
+
+.tab.active { background: #fff; color: #667eea; }
+
+/* Main card */
+.main-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 24px;
+  min-height: 380px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Category pills */
+.category-section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.cat-pill {
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid #ddd;
+  background: #fafafa;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.cat-pill:hover { border-color: #667eea; color: #667eea; }
+.cat-pill.active { background: #667eea; color: #fff; border-color: #667eea; }
+
+/* Flashcard */
+.flashcard {
+  perspective: 800px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.flashcard-inner {
+  width: 100%;
+  max-width: 400px;
+  height: 220px;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.5s;
+}
+
+.flashcard-inner.flipped { transform: rotateY(180deg); }
+
+.flashcard-front, .flashcard-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.flashcard-front {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+}
+
+.flashcard-back {
+  background: linear-gradient(135deg, #f093fb, #f5576c);
+  color: #fff;
+  transform: rotateY(180deg);
+}
+
+.flashcard-front .word { font-size: 36px; font-weight: 700; letter-spacing: 2px; }
+.flashcard-front .phonetic { font-size: 16px; opacity: 0.8; margin-top: 8px; }
+.flashcard-front .hint { font-size: 12px; opacity: 0.6; margin-top: 24px; }
+
+.flashcard-back .chinese { font-size: 30px; font-weight: 700; }
+.flashcard-back .example { font-size: 15px; opacity: 0.9; margin-top: 12px; text-align: center; line-height: 1.5; }
+.flashcard-back .example-label { font-size: 11px; opacity: 0.7; margin-top: 20px; }
+
+.speak-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 6px 14px;
+  border: 2px solid rgba(255,255,255,0.5);
+  border-radius: 20px;
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.speak-btn:hover { background: rgba(255,255,255,0.2); }
+
+.flashcard-nav {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.nav-btn {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  border: 1px solid #e0e0e0;
+  background: #fff;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.nav-btn:hover { background: #f5f5f5; border-color: #ccc; }
+.nav-btn:active { transform: scale(0.95); }
+
+.progress-dots {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #ddd;
+  transition: all 0.2s;
+}
+
+.dot.active { background: #667eea; width: 24px; border-radius: 4px; }
+
+/* Quiz */
+.quiz-wrap {
+  flex: 1;
+  display: none;
+  flex-direction: column;
+}
+
+.quiz-wrap.active { display: flex; }
+
+.quiz-prompt { font-size: 22px; font-weight: 600; text-align: center; margin-bottom: 24px; color: #333; }
+
+.quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quiz-opt {
+  padding: 14px 18px;
+  border: 2px solid #e8e8e8;
+  border-radius: 12px;
+  background: #fafafa;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: left;
+}
+
+.quiz-opt:hover { border-color: #667eea; background: #f3f4ff; }
+
+.quiz-opt.correct { border-color: #4caf50; background: #e8f5e9; color: #2e7d32; }
+.quiz-opt.wrong { border-color: #f44336; background: #ffebee; color: #c62828; }
+
+.quiz-result { text-align: center; margin-top: 16px; font-size: 16px; font-weight: 600; }
+.quiz-result.ok { color: #4caf50; }
+.quiz-result.fail { color: #f44336; }
+
+.quiz-next {
+  margin-top: 16px;
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  background: #667eea;
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.2s;
+  display: none;
+}
+
+.quiz-next:hover { background: #5a6fd6; }
+
+.quiz-score {
+  text-align: center;
+  margin-top: 12px;
+  font-size: 14px;
+  color: #888;
+}
+
+/* Spelling */
+.spelling-wrap {
+  flex: 1;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.spelling-wrap.active { display: flex; }
+
+.spelling-chinese { font-size: 24px; font-weight: 600; color: #333; margin-bottom: 8px; }
+.spelling-phonetic { font-size: 14px; color: #999; margin-bottom: 20px; }
+
+.spelling-input {
+  width: 100%;
+  max-width: 320px;
+  padding: 14px 18px;
+  border: 2px solid #e0e0e0;
+  border-radius: 12px;
+  font-size: 20px;
+  text-align: center;
+  letter-spacing: 2px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.spelling-input:focus { border-color: #667eea; }
+
+.spelling-input.correct { border-color: #4caf50; background: #f1f8e9; }
+.spelling-input.wrong { border-color: #f44336; background: #fff5f5; }
+
+.spelling-feedback { margin-top: 14px; font-size: 16px; font-weight: 600; min-height: 24px; }
+.spelling-feedback.ok { color: #4caf50; }
+.spelling-feedback.fail { color: #f44336; }
+
+.spelling-listen {
+  padding: 10px 20px;
+  border: 2px solid #667eea;
+  border-radius: 20px;
+  background: #fff;
+  color: #667eea;
+  font-size: 14px;
+  cursor: pointer;
+  margin-top: 12px;
+  transition: all 0.2s;
+}
+
+.spelling-listen:hover { background: #667eea; color: #fff; }
+
+/* Empty state */
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #bbb;
+  font-size: 14px;
+}
+
+.empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+
+/* Flashcard mode display */
+.flashcard-view { display: none; flex-direction: column; flex: 1; }
+.flashcard-view.active { display: flex; }
+
+/* Responsive */
+@media (max-width: 480px) {
+  .flashcard-front .word { font-size: 28px; }
+  .flashcard-back .chinese { font-size: 24px; }
+  .quiz-prompt { font-size: 18px; }
+  .spelling-chinese { font-size: 20px; }
+  .stats-bar { gap: 8px; }
+  .stat-card { padding: 10px 14px; }
+  .stat-card .num { font-size: 20px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>📚 EasyEnglish</h1>
+    <p>每天进步一点点</p>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="num" id="stat-learned">0</div>
+      <div class="label">已掌握</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" id="stat-streak">0</div>
+      <div class="label">连续天数</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" id="stat-today">0</div>
+      <div class="label">今日学习</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-mode="flashcard">📖 单词卡片</button>
+    <button class="tab" data-mode="quiz">🎯 选择题</button>
+    <button class="tab" data-mode="spelling">✍️ 拼写练习</button>
+  </div>
+
+  <div class="main-card" id="main-card">
+    <!-- Flashcard mode -->
+    <div class="flashcard-view active" id="flashcard-view">
+      <div class="category-section" id="categories"></div>
+      <div class="flashcard" id="flashcard">
+        <div class="flashcard-inner" id="flashcard-inner">
+          <div class="flashcard-front">
+            <div class="word" id="fc-word"></div>
+            <div class="phonetic" id="fc-phonetic"></div>
+            <button class="speak-btn" id="fc-speak">🔊 发音</button>
+            <div class="hint">点击卡片查看释义</div>
+          </div>
+          <div class="flashcard-back">
+            <div class="chinese" id="fc-chinese"></div>
+            <div class="example" id="fc-example"></div>
+            <button class="speak-btn" id="fc-speak2">🔊 发音</button>
+            <div class="example-label">例句</div>
+          </div>
+        </div>
+      </div>
+      <div class="flashcard-nav">
+        <button class="nav-btn" id="fc-prev">◀</button>
+        <button class="nav-btn" id="fc-mark">✅</button>
+        <button class="nav-btn" id="fc-next">▶</button>
+      </div>
+      <div class="progress-dots" id="fc-dots"></div>
+    </div>
+
+    <!-- Quiz mode -->
+    <div class="quiz-wrap" id="quiz-view">
+      <div class="quiz-prompt" id="quiz-prompt"></div>
+      <div class="quiz-options" id="quiz-options"></div>
+      <div class="quiz-result" id="quiz-result"></div>
+      <div class="quiz-score" id="quiz-score">得分: 0</div>
+      <button class="quiz-next" id="quiz-next">下一题 ▶</button>
+    </div>
+
+    <!-- Spelling mode -->
+    <div class="spelling-wrap" id="spelling-view">
+      <div class="spelling-chinese" id="spell-chinese"></div>
+      <button class="spelling-listen" id="spell-listen">🔊 听发音</button>
+      <input class="spelling-input" id="spell-input" type="text" placeholder="输入英文单词..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <div class="spelling-feedback" id="spell-feedback"></div>
+      <button class="quiz-next" id="spell-next" style="display:block;margin-top:20px;">下一题 ▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Word data ──
+const wordBank = [
+  // Beginner
+  { en: "apple", zh: "苹果", phonetic: "/ˈæp.əl/", example: "I eat an apple every day.", category: "food", level: 1 },
+  { en: "book", zh: "书", phonetic: "/bʊk/", example: "This book is very interesting.", category: "daily", level: 1 },
+  { en: "cat", zh: "猫", phonetic: "/kæt/", example: "The cat is sleeping on the sofa.", category: "daily", level: 1 },
+  { en: "dog", zh: "狗", phonetic: "/dɒɡ/", example: "I have a cute dog.", category: "daily", level: 1 },
+  { en: "eat", zh: "吃", phonetic: "/iːt/", example: "Let's eat lunch together.", category: "daily", level: 1 },
+  { en: "friend", zh: "朋友", phonetic: "/frend/", example: "She is my best friend.", category: "daily", level: 1 },
+  { en: "good", zh: "好的", phonetic: "/ɡʊd/", example: "That's a good idea.", category: "daily", level: 1 },
+  { en: "happy", zh: "快乐的", phonetic: "/ˈhæp.i/", example: "I'm so happy today!", category: "daily", level: 1 },
+  { en: "house", zh: "房子", phonetic: "/haʊs/", example: "They live in a big house.", category: "daily", level: 1 },
+  { en: "run", zh: "跑", phonetic: "/rʌn/", example: "I like to run in the morning.", category: "daily", level: 1 },
+  { en: "school", zh: "学校", phonetic: "/skuːl/", example: "The children go to school.", category: "daily", level: 1 },
+  { en: "water", zh: "水", phonetic: "/ˈwɔː.tər/", example: "Please give me some water.", category: "food", level: 1 },
+  { en: "family", zh: "家庭", phonetic: "/ˈfæm.əl.i/", example: "My family means everything to me.", category: "daily", level: 1 },
+  { en: "time", zh: "时间", phonetic: "/taɪm/", example: "What time is it?", category: "daily", level: 1 },
+  { en: "beautiful", zh: "美丽的", phonetic: "/ˈbjuː.tɪ.fəl/", example: "The sunset is beautiful tonight.", category: "daily", level: 1 },
+
+  // Intermediate
+  { en: "adventure", zh: "冒险", phonetic: "/ədˈven.tʃər/", example: "Life is a great adventure.", category: "travel", level: 2 },
+  { en: "brilliant", zh: "杰出的；明亮的", phonetic: "/ˈbrɪl.i.ənt/", example: "That's a brilliant solution!", category: "daily", level: 2 },
+  { en: "comfortable", zh: "舒适的", phonetic: "/ˈkʌmf.tə.bəl/", example: "This chair is very comfortable.", category: "daily", level: 2 },
+  { en: "delicious", zh: "美味的", phonetic: "/dɪˈlɪʃ.əs/", example: "The cake was absolutely delicious.", category: "food", level: 2 },
+  { en: "environment", zh: "环境", phonetic: "/ɪnˈvaɪ.rən.mənt/", example: "We must protect the environment.", category: "daily", level: 2 },
+  { en: "fascinating", zh: "迷人的", phonetic: "/ˈfæs.ɪ.neɪ.tɪŋ/", example: "The museum has a fascinating collection.", category: "travel", level: 2 },
+  { en: "generous", zh: "慷慨的", phonetic: "/ˈdʒen.ər.əs/", example: "He made a generous donation.", category: "daily", level: 2 },
+  { en: "hesitate", zh: "犹豫", phonetic: "/ˈhez.ɪ.teɪt/", example: "Don't hesitate to ask for help.", category: "daily", level: 2 },
+  { en: "immediately", zh: "立即", phonetic: "/ɪˈmiː.di.ət.li/", example: "Please reply immediately.", category: "daily", level: 2 },
+  { en: "journey", zh: "旅程", phonetic: "/ˈdʒɜː.ni/", example: "The journey took three hours.", category: "travel", level: 2 },
+  { en: "knowledge", zh: "知识", phonetic: "/ˈnɒl.ɪdʒ/", example: "Knowledge is power.", category: "daily", level: 2 },
+  { en: "opportunity", zh: "机会", phonetic: "/ˌɒp.əˈtjuː.nə.ti/", example: "This is a great opportunity.", category: "business", level: 2 },
+  { en: "restaurant", zh: "餐厅", phonetic: "/ˈres.tər.ɒnt/", example: "Let's meet at the restaurant.", category: "food", level: 2 },
+  { en: "strategy", zh: "策略", phonetic: "/ˈstræt.ə.dʒi/", example: "We need a new strategy.", category: "business", level: 2 },
+  { en: "temperature", zh: "温度", phonetic: "/ˈtem.prə.tʃər/", example: "The temperature is dropping.", category: "daily", level: 2 },
+
+  // Advanced
+  { en: "ambiguous", zh: "模棱两可的", phonetic: "/æmˈbɪɡ.ju.əs/", example: "The statement was intentionally ambiguous.", category: "academic", level: 3 },
+  { en: "benevolent", zh: "仁慈的；慈善的", phonetic: "/bəˈnev.əl.ənt/", example: "The benevolent leader helped the poor.", category: "academic", level: 3 },
+  { en: "conscientious", zh: "认真负责的", phonetic: "/ˌkɒn.ʃiˈen.ʃəs/", example: "She is a conscientious student.", category: "academic", level: 3 },
+  { en: "deteriorate", zh: "恶化", phonetic: "/dɪˈtɪə.ri.ə.reɪt/", example: "His health began to deteriorate.", category: "academic", level: 3 },
+  { en: "exacerbate", zh: "加剧；恶化", phonetic: "/ɪɡˈzæs.ər.beɪt/", example: "The drought exacerbated the crisis.", category: "academic", level: 3 },
+  { en: "fluctuate", zh: "波动", phonetic: "/ˈflʌk.tʃu.eɪt/", example: "Stock prices fluctuate daily.", category: "business", level: 3 },
+  { en: "hypothetical", zh: "假设的", phonetic: "/ˌhaɪ.pəˈθet.ɪ.kəl/", example: "Let's consider a hypothetical scenario.", category: "academic", level: 3 },
+  { en: "inevitable", zh: "不可避免的", phonetic: "/ɪˈnev.ɪ.tə.bəl/", example: "Change is inevitable.", category: "academic", level: 3 },
+  { en: "meticulous", zh: "一丝不苟的", phonetic: "/məˈtɪk.jə.ləs/", example: "She is meticulous in her work.", category: "academic", level: 3 },
+  { en: "perseverance", zh: "坚持不懈", phonetic: "/ˌpɜː.sɪˈvɪə.rəns/", example: "Perseverance leads to success.", category: "academic", level: 3 },
+  { en: "reciprocate", zh: "回报；互给", phonetic: "/rɪˈsɪp.rə.keɪt/", example: "I hope to reciprocate your kindness.", category: "academic", level: 3 },
+  { en: "sophisticated", zh: "精密的；老练的", phonetic: "/səˈfɪs.tɪ.keɪ.tɪd/", example: "It's a highly sophisticated system.", category: "business", level: 3 },
+  { en: "unprecedented", zh: "史无前例的", phonetic: "/ʌnˈpres.ɪ.den.tɪd/", example: "This is an unprecedented achievement.", category: "academic", level: 3 },
+  { en: "vulnerable", zh: "脆弱的；易受伤的", phonetic: "/ˈvʌl.nər.ə.bəl/", example: "Children are especially vulnerable.", category: "academic", level: 3 },
+  { en: "widespread", zh: "广泛的", phonetic: "/ˈwaɪd.spred/", example: "The news received widespread attention.", category: "academic", level: 3 },
+];
+
+// ── State ──
+const STORAGE_KEY = 'english-learning';
+let state = loadState();
+let currentMode = 'flashcard';
+let currentCategory = 'all';
+let fcIndex = 0;
+let quizRemaining = [];
+let quizCurrent = null;
+let quizAnswered = false;
+let spellRemaining = [];
+let spellCurrent = null;
+let spellScore = 0;
+let quizScoreTotal = 0;
+let spellScoreTotal = 0;
+
+function defaultState() {
+  return {
+    learned: {},
+    studyDates: [],
+    todayCount: 0,
+    todayDate: '',
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      return { ...defaultState(), ...s };
+    }
+  } catch (e) { /* ignore */ }
+  return defaultState();
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function getFilteredWords() {
+  let words = wordBank;
+  if (currentCategory !== 'all') {
+    words = words.filter(w => w.category === currentCategory);
+  }
+  return words;
+}
+
+// ── Stats ──
+function updateStats() {
+  const today = new Date().toDateString();
+  if (state.todayDate !== today) {
+    if (state.todayCount > 0 && state.todayDate) {
+      const yesterday = new Date(Date.now() - 86400000).toDateString();
+      if (state.todayDate === yesterday) {
+        state.studyDates.push(state.todayDate);
+      } else if (state.todayDate !== today) {
+        // Streak broken, but we only track if they studied
+      }
+    }
+    state.todayCount = 0;
+    state.todayDate = today;
+    saveState();
+  }
+
+  // Calculate streak
+  let streak = 0;
+  const d = new Date();
+  for (let i = 0; i < 365; i++) {
+    const ds = d.toDateString();
+    if (ds === state.todayDate || state.studyDates.includes(ds) || state.learned[ds]) {
+      streak++;
+      d.setDate(d.getDate() - 1);
+    } else { break; }
+  }
+  if (state.todayCount > 0 && streak === 0) streak = 1;
+
+  document.getElementById('stat-learned').textContent = Object.keys(state.learned).length;
+  document.getElementById('stat-streak').textContent = streak;
+  document.getElementById('stat-today').textContent = state.todayCount;
+}
+
+// ── TTS ──
+function speak(text) {
+  if ('speechSynthesis' in window) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US';
+    u.rate = 0.9;
+    speechSynthesis.speak(u);
+  }
+}
+
+// ── Category pills ──
+const categories = [
+  { key: 'all', label: '全部' },
+  { key: 'daily', label: '日常' },
+  { key: 'food', label: '饮食' },
+  { key: 'travel', label: '旅行' },
+  { key: 'business', label: '商务' },
+  { key: 'academic', label: '学术' },
+];
+
+function renderCategories() {
+  const el = document.getElementById('categories');
+  el.innerHTML = categories.map(c =>
+    `<button class="cat-pill${currentCategory === c.key ? ' active' : ''}" data-cat="${c.key}">${c.label}</button>`
+  ).join('');
+
+  el.querySelectorAll('.cat-pill').forEach(btn => {
+    btn.onclick = () => {
+      currentCategory = btn.dataset.cat;
+      fcIndex = 0;
+      renderCategories();
+      renderFlashcard();
+    };
+  });
+}
+
+// ── Flashcard ──
+function renderFlashcard() {
+  const words = getFilteredWords();
+  const dotsEl = document.getElementById('fc-dots');
+
+  if (words.length === 0) {
+    document.getElementById('fc-word').textContent = '无单词';
+    document.getElementById('fc-phonetic').textContent = '';
+    document.getElementById('fc-chinese').textContent = '';
+    document.getElementById('fc-example').textContent = '';
+    dotsEl.innerHTML = '';
+    return;
+  }
+
+  if (fcIndex >= words.length) fcIndex = 0;
+  if (fcIndex < 0) fcIndex = words.length - 1;
+
+  const w = words[fcIndex];
+  document.getElementById('fc-word').textContent = w.en;
+  document.getElementById('fc-phonetic').textContent = w.phonetic;
+  document.getElementById('fc-chinese').textContent = w.zh;
+  document.getElementById('fc-example').textContent = w.example;
+  document.getElementById('flashcard-inner').classList.remove('flipped');
+
+  // Dots
+  dotsEl.innerHTML = words.map((_, i) =>
+    `<div class="dot${i === fcIndex ? ' active' : ''}"></div>`
+  ).join('');
+}
+
+document.getElementById('fc-prev').onclick = () => {
+  const words = getFilteredWords();
+  fcIndex = (fcIndex - 1 + words.length) % words.length;
+  renderFlashcard();
+};
+document.getElementById('fc-next').onclick = () => {
+  const words = getFilteredWords();
+  fcIndex = (fcIndex + 1) % words.length;
+  renderFlashcard();
+};
+
+document.getElementById('flashcard').onclick = () => {
+  document.getElementById('flashcard-inner').classList.toggle('flipped');
+};
+
+document.getElementById('fc-speak').onclick = (e) => { e.stopPropagation(); speak(getFilteredWords()[fcIndex]?.en || ''); };
+document.getElementById('fc-speak2').onclick = (e) => { e.stopPropagation(); speak(getFilteredWords()[fcIndex]?.en || ''); };
+
+document.getElementById('fc-mark').onclick = (e) => {
+  e.stopPropagation();
+  const words = getFilteredWords();
+  if (words.length === 0) return;
+  const w = words[fcIndex];
+  state.learned[w.en] = true;
+  state.todayCount++;
+  saveState();
+  updateStats();
+  fcIndex = (fcIndex + 1) % words.length;
+  renderFlashcard();
+};
+
+// ── Quiz ──
+function buildQuiz() {
+  const words = getFilteredWords();
+  if (words.length < 4) return null;
+  quizRemaining = [...words];
+  shuffle(quizRemaining);
+  quizScoreTotal = 0;
+  return nextQuizQuestion();
+}
+
+function nextQuizQuestion() {
+  if (quizRemaining.length === 0) return null;
+  const correct = quizRemaining.pop();
+  const others = wordBank.filter(w => w.en !== correct.en);
+  shuffle(others);
+  const options = [correct, ...others.slice(0, 3)];
+  shuffle(options);
+  return { correct, options };
+}
+
+function showQuiz() {
+  const wrap = document.getElementById('quiz-view');
+  const words = getFilteredWords();
+  if (words.length < 4) {
+    wrap.innerHTML = '<div class="empty-state"><div class="icon">📭</div>请选择更多单词或类别</div>';
+    return;
+  }
+
+  quizRemaining = [...words];
+  shuffle(quizRemaining);
+  quizScoreTotal = 0;
+  quizAnswered = false;
+  quizCurrent = nextQuizQuestion();
+  renderQuiz();
+}
+
+function renderQuiz() {
+  const el = document.getElementById('quiz-options');
+  const prompt = document.getElementById('quiz-prompt');
+  const result = document.getElementById('quiz-result');
+  const nextBtn = document.getElementById('quiz-next');
+  const scoreEl = document.getElementById('quiz-score');
+
+  quizAnswered = false;
+  result.textContent = '';
+  result.className = 'quiz-result';
+  nextBtn.style.display = 'none';
+  scoreEl.textContent = `得分: ${quizScoreTotal}`;
+
+  if (!quizCurrent) {
+    prompt.textContent = '🎉 全部完成！';
+    el.innerHTML = '';
+    nextBtn.style.display = 'block';
+    nextBtn.textContent = '再来一轮';
+    nextBtn.onclick = showQuiz;
+    return;
+  }
+
+  prompt.textContent = `"${quizCurrent.correct.zh}" 的英文是？`;
+  nextBtn.textContent = '下一题 ▶';
+
+  el.innerHTML = quizCurrent.options.map(o =>
+    `<button class="quiz-opt" data-en="${o.en}">${o.en}</button>`
+  ).join('');
+
+  el.querySelectorAll('.quiz-opt').forEach(btn => {
+    btn.onclick = () => {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      const chosen = btn.dataset.en;
+      const correct = quizCurrent.correct.en;
+      if (chosen === correct) {
+        btn.classList.add('correct');
+        result.textContent = '✅ 正确！';
+        result.className = 'quiz-result ok';
+        quizScoreTotal++;
+        state.learned[correct] = true;
+        state.todayCount++;
+        saveState();
+        updateStats();
+      } else {
+        btn.classList.add('wrong');
+        result.textContent = `❌ 正确答案: ${correct}`;
+        result.className = 'quiz-result fail';
+        el.querySelector(`[data-en="${correct}"]`).classList.add('correct');
+      }
+      scoreEl.textContent = `得分: ${quizScoreTotal}`;
+      nextBtn.style.display = 'block';
+    };
+  });
+}
+
+document.getElementById('quiz-next').onclick = () => {
+  quizCurrent = nextQuizQuestion();
+  renderQuiz();
+};
+
+// ── Spelling ──
+function showSpelling() {
+  const words = getFilteredWords();
+  if (words.length === 0) {
+    document.getElementById('spelling-view').innerHTML = '<div class="empty-state"><div class="icon">📭</div>请选择更多单词或类别</div>';
+    return;
+  }
+
+  spellRemaining = [...words];
+  shuffle(spellRemaining);
+  spellScoreTotal = 0;
+  spellCurrent = spellRemaining.pop();
+  renderSpelling();
+}
+
+function renderSpelling() {
+  const input = document.getElementById('spell-input');
+  const chinese = document.getElementById('spell-chinese');
+  const feedback = document.getElementById('spell-feedback');
+  const nextBtn = document.getElementById('spell-next');
+
+  input.value = '';
+  input.className = 'spelling-input';
+  input.disabled = false;
+  feedback.textContent = '';
+  feedback.className = 'spelling-feedback';
+
+  if (!spellCurrent) {
+    chinese.textContent = '🎉 全部完成！';
+    nextBtn.textContent = '再来一轮';
+    nextBtn.onclick = showSpelling;
+    input.style.display = 'none';
+    document.getElementById('spell-listen').style.display = 'none';
+    return;
+  }
+
+  input.style.display = 'block';
+  document.getElementById('spell-listen').style.display = 'inline-block';
+  chinese.textContent = spellCurrent.zh;
+  nextBtn.textContent = '跳过 ▶';
+  nextBtn.onclick = () => {
+    spellCurrent = spellRemaining.pop();
+    if (spellCurrent) renderSpelling(); else showSpelling();
+  };
+}
+
+document.getElementById('spell-listen').onclick = () => {
+  if (spellCurrent) speak(spellCurrent.en);
+};
+
+document.getElementById('spell-input').onkeydown = function(e) {
+  if (e.key !== 'Enter') return;
+  const answer = this.value.trim().toLowerCase();
+  const correct = spellCurrent.en.toLowerCase();
+  const feedback = document.getElementById('spell-feedback');
+
+  if (answer === correct) {
+    this.className = 'spelling-input correct';
+    feedback.textContent = '✅ 正确！';
+    feedback.className = 'spelling-feedback ok';
+    this.disabled = true;
+    spellScoreTotal++;
+    state.learned[spellCurrent.en] = true;
+    state.todayCount++;
+    saveState();
+    updateStats();
+    document.getElementById('spell-next').textContent = '下一题 ▶';
+    document.getElementById('spell-next').onclick = () => {
+      spellCurrent = spellRemaining.pop();
+      if (spellCurrent) renderSpelling(); else showSpelling();
+    };
+  } else {
+    this.className = 'spelling-input wrong';
+    feedback.textContent = `❌ 正确答案: ${spellCurrent.en}`;
+    feedback.className = 'spelling-feedback fail';
+    this.disabled = true;
+    document.getElementById('spell-next').textContent = '下一题 ▶';
+    document.getElementById('spell-next').onclick = () => {
+      spellCurrent = spellRemaining.pop();
+      if (spellCurrent) renderSpelling(); else showSpelling();
+    };
+  }
+};
+
+// ── Tabs ──
+function switchMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+  document.getElementById('flashcard-view').classList.toggle('active', mode === 'flashcard');
+  document.getElementById('quiz-view').classList.toggle('active', mode === 'quiz');
+  document.getElementById('spelling-view').classList.toggle('active', mode === 'spelling');
+
+  if (mode === 'flashcard') renderFlashcard();
+  if (mode === 'quiz') showQuiz();
+  if (mode === 'spelling') showSpelling();
+}
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.onclick = () => switchMode(tab.dataset.mode);
+});
+
+// ── Keyboard shortcuts ──
+document.onkeydown = (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowLeft') {
+    if (currentMode === 'flashcard') document.getElementById('fc-prev').click();
+  }
+  if (e.key === 'ArrowRight') {
+    if (currentMode === 'flashcard') document.getElementById('fc-next').click();
+  }
+  if (e.key === ' ') {
+    e.preventDefault();
+    if (currentMode === 'flashcard') document.getElementById('flashcard').click();
+  }
+};
+
+// ── Utils ──
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+// ── Init ──
+renderCategories();
+renderFlashcard();
+updateStats();
+switchMode('flashcard');
+</script>
+</body>
+</html>
